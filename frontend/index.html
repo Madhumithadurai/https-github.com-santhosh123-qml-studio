@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QML Studio Live · Interactive Quantum Machine Learning</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+  <div id="fileBanner" class="banner" hidden>Open this app through the backend: run <code>python app.py</code> and open <a href="http://127.0.0.1:5000">http://127.0.0.1:5000</a>.</div>
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" class="logo" aria-hidden="true"><ellipse cx="16" cy="16" rx="13" ry="5" style="fill:none;stroke:#a78bfa;stroke-width:1.6" transform="rotate(30 16 16)"/><ellipse cx="16" cy="16" rx="13" ry="5" style="fill:none;stroke:#2dd4bf;stroke-width:1.6" transform="rotate(-30 16 16)"/><circle cx="16" cy="16" r="3.4" class="hot"/></svg>
+      <div><b>QML Studio</b> <span>Live</span></div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-page="qubits" class="active">⚛️ Qubits &amp; circuits</button>
+      <button data-page="kernel">🎯 Quantum kernel</button>
+      <button data-page="vqc">🧠 Variational classifier</button>
+      <button data-page="grover">🔍 Grover search</button>
+      <button data-page="qaoa">🕸️ QAOA optimiser</button>
+      <button data-page="experiments">📚 Experiments</button>
+      <button data-page="setup">🧱 Setup</button>
+    </nav>
+    <div class="status"><span id="dbPill" class="pill">Neo4j…</span></div>
+  </header>
+
+  <!-- ===================== QUBITS ===================== -->
+  <section class="page" id="page-qubits">
+    <div class="stage">
+      <div class="stage-split">
+        <div class="top"><div class="bloch-host" id="blochHost"></div>
+          <div class="hint">Drag to rotate the sphere · <b id="qHint">press a gate and watch the qubit rotate</b></div></div>
+        <div class="bottom" id="qBottom"></div>
+      </div>
+    </div>
+    <aside class="panel">
+      <div class="card">
+        <div class="card-title">MODE</div>
+        <div class="seg" id="qMode"><button class="on" data-m="one">One qubit</button><button data-m="circuit">Circuit (2–3 qubits)</button></div>
+      </div>
+      <div id="qOnePanel">
+        <div class="card">
+          <div class="card-title">GATES <span class="right"><button class="link" id="qReset">reset to |0⟩</button></span></div>
+          <div class="gates" id="qGates">
+            <button class="gate" data-g="H">H</button><button class="gate" data-g="X">X</button><button class="gate" data-g="Y">Y</button>
+            <button class="gate" data-g="Z">Z</button><button class="gate" data-g="S">S</button><button class="gate" data-g="T">T</button>
+          </div>
+          <div class="row2">
+            <label>Rotation<select id="qAxis"><option value="RX">RX (around x)</option><option value="RY" selected>RY (around y)</option><option value="RZ">RZ (around z)</option></select></label>
+            <label class="slider">Angle <output id="qAngleOut">90°</output><input type="range" id="qAngle" min="-180" max="180" step="5" value="90"></label>
+          </div>
+          <div class="btns"><button class="btn primary" id="qRotate">↻ Apply rotation</button><label class="check inline"><input type="checkbox" id="qTrail" checked> Draw path</label></div>
+        </div>
+        <div class="card">
+          <div class="card-title">STATE |ψ⟩ = α|0⟩ + β|1⟩</div>
+          <div id="qState"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">MEASURE</div>
+          <div class="row2"><label>Shots<select id="qShots"><option>1</option><option>10</option><option selected>100</option><option>1000</option></select></label>
+            <div style="display:flex;align-items:flex-end;padding-bottom:.55rem"><button class="btn primary" id="qMeasure" style="width:100%">📏 Measure</button></div></div>
+          <div class="hist" id="qHist"></div>
+          <p class="small muted" style="margin-top:1.5rem" id="qMeasureNote">One shot collapses the qubit to |0⟩ or |1⟩. Many shots estimate the probabilities.</p>
+        </div>
+      </div>
+      <div id="qCircPanel" hidden>
+        <div class="card">
+          <div class="card-title">CIRCUIT</div>
+          <div class="seg small" id="qN"><button class="on" data-n="2">2 qubits</button><button data-n="3">3 qubits</button></div>
+          <p class="small muted" style="margin:.2rem 0 .4rem">Pick a gate, then click a cell. For CNOT/CZ click the control, then the target in the same column.</p>
+          <div class="gates" id="qPalette">
+            <button class="gate on" data-p="H">H</button><button class="gate" data-p="X">X</button><button class="gate" data-p="Y">Y</button>
+            <button class="gate" data-p="Z">Z</button><button class="gate" data-p="S">S</button><button class="gate" data-p="T">T</button>
+            <button class="gate" data-p="RY">RY</button><button class="gate" data-p="RX">RX</button><button class="gate" data-p="CNOT">CX</button>
+            <button class="gate" data-p="CZ">CZ</button><button class="gate wide" data-p="ERASE">🧽 erase</button>
+          </div>
+          <label>Preset<select id="qPreset"><option value="">— choose —</option><option value="bell">Bell state (|00⟩+|11⟩)/√2</option><option value="ghz">GHZ state (3 qubits)</option><option value="super">Uniform superposition</option><option value="phase">Phase kick-back</option><option value="anti">Anti-correlated Bell state</option></select></label>
+          <div class="btns"><button class="btn primary" id="qPlay">▶ Play</button><button class="btn" id="qStep">⏭ Step</button><button class="btn ghost" id="qClear">Clear</button></div>
+        </div>
+        <div class="card">
+          <div class="card-title">ENTANGLEMENT</div>
+          <div class="ent-meter"><div id="qEnt"></div></div>
+          <p class="small" id="qEntText">—</p>
+          <p class="small muted">Arrows inside the spheres get shorter when qubits are entangled: each qubit alone is no longer in a definite pure state.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">AMPLITUDES <span class="right"><button class="link" id="qMeasureAll">measure 1000 shots</button></span></div>
+          <div id="qAmps"></div>
+          <div class="hist" id="qHistAll"></div>
+          <div style="height:1.4rem"></div>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ===================== QUANTUM KERNEL ===================== -->
+  <section class="page" id="page-kernel" hidden>
+    <div class="stage">
+      <div class="stage-pad">
+        <div class="hint">Click a plot to add a point of the selected class · the models retrain live</div>
+        <div class="duo">
+          <div class="plot-card"><h4><span>⚛️ Quantum kernel SVM</span><span class="acc" id="kQacc">—</span></h4><canvas id="kQ" class="square"></canvas></div>
+          <div class="plot-card"><h4><span>🧮 Classical RBF SVM</span><span class="acc" id="kCacc">—</span></h4><canvas id="kC" class="square"></canvas></div>
+        </div>
+        <div class="legend-inline" style="margin:.5rem 0 .8rem"><span><i style="background:var(--c0)"></i>class A</span><span><i style="background:var(--c1)"></i>class B</span><span>◯ ring = support vector</span><span>□ square = test point</span><span>background = model's decision</span></div>
+        <div class="duo">
+          <div class="plot-card"><h4><span>Quantum kernel matrix K(x, x′) = |⟨φ(x)|φ(x′)⟩|²</span></h4><canvas id="kK" class="kernel-canvas"></canvas><p class="small muted" id="kKnote"></p></div>
+          <div class="plot-card"><h4><span>Feature-map circuit U(x)</span><span class="small muted" id="kGates"></span></h4><div id="kCircuit" class="mini-circ"></div>
+            <div class="formula">|φ(x)⟩ = U(x)|00⟩ &nbsp;→&nbsp; K(x, x′) = |⟨φ(x)|φ(x′)⟩|² &nbsp;→&nbsp; SVM</div>
+            <p class="small muted">The quantum computer's job is only the similarity K between two points. A classical SVM then finds the best boundary.</p></div>
+        </div>
+      </div>
+    </div>
+    <aside class="panel">
+      <div class="card">
+        <div class="card-title">DATA</div>
+        <div class="row2"><label>Dataset<select id="kData"></select></label><label>Points<select id="kN"><option>60</option><option selected>120</option><option>200</option></select></label></div>
+        <label class="slider">Noise <output id="kNoiseDataOut">0.15</output><input type="range" id="kNoiseData" min="0" max="0.5" step="0.05" value="0.15"></label>
+        <div class="seg small" id="kTool"><button class="on" data-t="0">＋ class A</button><button data-t="1">＋ class B</button><button data-t="-1">🧽 erase</button></div>
+        <div class="btns"><button class="btn" id="kRegen">🎲 New data</button><button class="btn ghost" id="kClear">Clear all</button></div>
+      </div>
+      <div class="card">
+        <div class="card-title">QUANTUM FEATURE MAP</div>
+        <label>Feature map<select id="kMap"></select></label>
+        <div class="row2"><label class="slider">Repetitions <output id="kRepsOut">2</output><input type="range" id="kReps" min="1" max="4" value="2"></label>
+          <label class="slider">Bandwidth α <output id="kAlphaOut">1.00</output><input type="range" id="kAlpha" min="0.1" max="2" step="0.05" value="1"></label></div>
+        <div class="row2"><label>Shots<select id="kShots"><option value="0">exact</option><option>100</option><option>1000</option><option>10000</option></select></label>
+          <label class="slider">Hardware noise <output id="kNoiseOut">0</output><input type="range" id="kNoise" min="0" max="0.05" step="0.005" value="0"></label></div>
+      </div>
+      <div class="card">
+        <div class="card-title">TRAINING</div>
+        <div class="row2"><label class="slider">SVM C <output id="kCOut">1.0</output><input type="range" id="kC_" min="-2" max="2" step="0.25" value="0"></label>
+          <label class="slider">Test split <output id="kTestOut">30%</output><input type="range" id="kTest" min="0" max="0.5" step="0.05" value="0.3"></label></div>
+        <div class="btns"><button class="btn primary" id="kTrain">▶ Train both</button><label class="check inline"><input type="checkbox" id="kLive" checked> Live retrain</label></div>
+        <div class="kpi" style="margin-top:.4rem">
+          <div class="tile"><span>QUANTUM TEST</span><b id="kQt">—</b></div><div class="tile"><span>CLASSICAL TEST</span><b id="kCt">—</b></div><div class="tile"><span>ALIGNMENT</span><b id="kAl">—</b></div>
+          <div class="tile"><span>Q SUPPORT VEC.</span><b id="kQsv">—</b></div><div class="tile"><span>C SUPPORT VEC.</span><b id="kCsv">—</b></div><div class="tile"><span>TIME</span><b id="kMs">—</b></div>
+        </div>
+        <p class="small muted" id="kSaved"></p>
+        <details class="drawer"><summary>What to try</summary><ul>
+          <li><b>Ad hoc</b> dataset + <b>ZZ</b> map: the quantum kernel separates labels made by a quantum circuit; RBF stays near 50%.</li>
+          <li><b>Angle</b> map = no entanglement: behaves like a classical kernel.</li>
+          <li>Raise <b>bandwidth α</b> or <b>repetitions</b>: the kernel matrix turns diagonal (every point looks unique) and the model overfits.</li>
+          <li>Set <b>shots</b> to 100 or add <b>noise</b>: the boundary gets rough, as on real hardware.</li></ul></details>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ===================== VQC ===================== -->
+  <section class="page" id="page-vqc" hidden>
+    <div class="stage">
+      <div class="stage-pad">
+        <div class="hint">Watch the decision boundary move as the circuit's angles are trained</div>
+        <div class="duo">
+          <div class="plot-card"><h4><span>Decision boundary (P(class B) = (1 − ⟨Z₀⟩)/2)</span><span class="acc" id="vAcc">—</span></h4><canvas id="vPlot" class="square"></canvas></div>
+          <div class="plot-card"><h4><span>Training curves</span><span class="small muted" id="vEpochTxt">epoch 0</span></h4><canvas id="vLoss"></canvas><canvas id="vAccC" style="margin-top:.5rem"></canvas></div>
+        </div>
+        <div class="duo" style="margin-top:.8rem">
+          <div class="plot-card"><h4><span>Variational circuit (current angles)</span></h4><div id="vCircuit" class="mini-circ"></div>
+            <div id="vParams" class="pbars"></div><p class="small muted">Bars = the trainable angles θ (they move every epoch).</p></div>
+          <div class="plot-card"><h4><span>Parameter-shift rule, live</span><button class="link" id="vShiftNext">next parameter ↻</button></h4><div id="vShift"></div></div>
+        </div>
+        <div class="plot-card" style="margin-top:.8rem"><h4><span>Barren plateau experiment: gradient variance vs number of qubits</span><button class="btn" id="vBarren">▶ Run</button></h4>
+          <canvas id="vBarrenC"></canvas><p class="small muted" id="vBarrenNote">Random deep circuits: the spread of gradients shrinks exponentially as qubits grow, so training stalls.</p></div>
+      </div>
+    </div>
+    <aside class="panel">
+      <div class="card">
+        <div class="card-title">DATA</div>
+        <div class="row2"><label>Dataset<select id="vData"><option value="moons">Two moons</option><option value="circles">Circles</option><option value="xor" selected>XOR clusters</option></select></label>
+          <label>Points<select id="vN"><option>60</option><option selected>100</option><option>160</option></select></label></div>
+        <button class="btn" id="vRegen">🎲 New data</button>
+      </div>
+      <div class="card">
+        <div class="card-title">MODEL</div>
+        <label class="slider">Layers <output id="vLayersOut">3</output><input type="range" id="vLayers" min="1" max="5" value="3"></label>
+        <label class="check"><input type="checkbox" id="vReup" checked> Data re-uploading (encode x in every layer)</label>
+        <label class="slider">Learning rate <output id="vLrOut">0.10</output><input type="range" id="vLr" min="0.01" max="0.4" step="0.01" value="0.1"></label>
+        <div class="row2"><label>Epochs<select id="vEpochs"><option>30</option><option selected>60</option><option>120</option></select></label>
+          <label>Measurement<select id="vShots"><option value="0">exact ⟨Z⟩</option><option value="100">100 shots</option><option value="1000">1000 shots</option></select></label></div>
+      </div>
+      <div class="card">
+        <div class="card-title">TRAIN <span class="right"><span class="badge" id="vBadge">READY</span></span></div>
+        <div class="btns"><button class="btn primary" id="vTrain">▶ Train</button><button class="btn" id="vStepB">⏭ 1 epoch</button><button class="btn ghost" id="vReset">Reset</button></div>
+        <label class="slider">Speed <output id="vSpeedOut">fast</output><input type="range" id="vSpeed" min="1" max="4" value="3"></label>
+        <div class="tiles">
+          <div class="tile"><span>EPOCH</span><b id="vEp">0</b></div><div class="tile"><span>LOSS</span><b id="vL">—</b></div>
+          <div class="tile"><span>ACCURACY</span><b id="vA">—</b></div><div class="tile"><span>|GRADIENT|</span><b id="vG">—</b></div>
+          <div class="tile"><span>PARAMETERS</span><b id="vP">—</b></div><div class="tile"><span>CIRCUIT RUNS</span><b id="vRuns">0</b></div>
+        </div>
+        <p class="small muted" id="vSaved"></p>
+        <details class="drawer"><summary>How it learns</summary><ul>
+          <li>Encode the point as rotations RY(x₁), RY(x₂), then apply trainable RY(θ), RZ(θ) and a CNOT, layer after layer.</li>
+          <li>Prediction = probability of measuring qubit 0 as |1⟩. Loss = binary cross-entropy.</li>
+          <li>Gradient of each θ by the parameter-shift rule: run the circuit with θ+π/2 and θ−π/2, take half the difference: exact, and runnable on real hardware.</li>
+          <li>Adam updates θ on the classical computer: a hybrid quantum–classical loop.</li></ul></details>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ===================== GROVER ===================== -->
+  <section class="page" id="page-grover" hidden>
+    <div class="stage">
+      <div class="stage-pad">
+        <div class="hint">Amplitudes of all N items: marked items in yellow · dashed line = the mean</div>
+        <div class="plot-card"><h4><span>Amplitudes</span><span class="small muted" id="gStage">start: equal superposition</span></h4><canvas id="gAmp"></canvas></div>
+        <div class="duo" style="margin-top:.8rem">
+          <div class="plot-card"><h4><span>Success probability vs iterations</span><span class="acc" id="gP">—</span></h4><canvas id="gCurve"></canvas></div>
+          <div class="plot-card"><h4><span>Geometric picture: each iteration rotates by 2θ</span></h4><div id="gRot"></div></div>
+        </div>
+      </div>
+    </div>
+    <aside class="panel">
+      <div class="card">
+        <div class="card-title">SEARCH SPACE</div>
+        <label class="slider">Qubits <output id="gNOut">4 → 16 items</output><input type="range" id="gN" min="2" max="6" value="4"></label>
+        <p class="small muted" style="margin:0">Click items to mark the answers the oracle recognises.</p>
+        <div class="items" id="gItems"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">RUN GROVER <span class="right"><span class="badge" id="gBadge">READY</span></span></div>
+        <div class="btns"><button class="btn" id="gOracle">① Oracle (flip sign)</button><button class="btn" id="gDiff">② Diffusion (invert about mean)</button></div>
+        <div class="btns"><button class="btn primary" id="gIter">▶ One iteration</button><button class="btn" id="gAuto">⚡ Run optimal</button><button class="btn ghost" id="gReset">Reset</button></div>
+        <div class="tiles">
+          <div class="tile"><span>ITEMS N</span><b id="gNt">16</b></div><div class="tile"><span>MARKED M</span><b id="gMt">1</b></div>
+          <div class="tile"><span>ITERATIONS</span><b id="gK">0</b></div><div class="tile"><span>OPTIMAL</span><b id="gKopt">3</b></div>
+          <div class="tile"><span>GROVER CALLS</span><b id="gCalls">—</b></div><div class="tile"><span>CLASSICAL (AVG)</span><b id="gClass">—</b></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">MEASURE <span class="right"><button class="link" id="gSave">save run</button></span></div>
+        <div class="btns"><button class="btn primary" id="gMeasure">📏 Measure 100 shots</button></div>
+        <div id="gHist" class="small"></div>
+        <details class="drawer"><summary>Why it works</summary><ul>
+          <li>Start with every item equally likely (amplitude 1/√N).</li>
+          <li><b>Oracle</b>: flips the sign of the marked items' amplitudes. Nothing changes in the probabilities yet.</li>
+          <li><b>Diffusion</b>: reflects every amplitude about the mean. The flipped ones were below the mean, so they jump up.</li>
+          <li>After about (π/4)√(N/M) iterations the marked items dominate. Going further over-rotates and the probability falls again.</li></ul></details>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ===================== QAOA ===================== -->
+  <section class="page" id="page-qaoa" hidden>
+    <div class="stage">
+      <div class="stage-pad">
+        <div class="hint">Click empty space to add a node · drag from node to node for an edge · click an edge to remove it</div>
+        <div class="duo">
+          <div class="plot-card"><h4><span>Graph (colours = best cut found)</span><span class="acc" id="qaCut">—</span></h4><canvas id="qaGraph" class="square" style="cursor:pointer"></canvas></div>
+          <div class="plot-card"><h4><span>Energy landscape ⟨C⟩(γ, β), depth p = 1</span><span class="small muted" id="qaLandNote">click to choose angles</span></h4><canvas id="qaLand" class="square"></canvas></div>
+        </div>
+        <div class="plot-card" style="margin-top:.8rem"><h4><span>Measurement distribution: most likely cuts</span><span class="small muted" id="qaDistNote"></span></h4><canvas id="qaDist"></canvas></div>
+      </div>
+    </div>
+    <aside class="panel">
+      <div class="card">
+        <div class="card-title">PROBLEM: MAX-CUT</div>
+        <p class="small muted" style="margin-top:0">Split the nodes into two groups so that as many edges as possible join the groups. NP-hard in general.</p>
+        <label>Preset graph<select id="qaPreset"><option value="ring6">Ring of 6</option><option value="bowtie">Bow-tie (5)</option><option value="k5">Complete K5</option><option value="random7" selected>Random (7 nodes)</option><option value="petersonish">Two squares (8)</option></select></label>
+        <div class="btns"><button class="btn" id="qaRandom">🎲 New random</button><button class="btn ghost" id="qaClear">Clear</button></div>
+      </div>
+      <div class="card">
+        <div class="card-title">QAOA <span class="right"><span class="badge" id="qaBadge">READY</span></span></div>
+        <label>Depth p<select id="qaP"><option value="1" selected>p = 1 (2 angles)</option><option value="2">p = 2 (4 angles)</option><option value="3">p = 3 (6 angles)</option></select></label>
+        <div class="btns"><button class="btn primary" id="qaOpt">▶ Optimise angles</button><button class="btn" id="qaSample">📏 Sample 200 shots</button></div>
+        <div class="tiles">
+          <div class="tile"><span>EXPECTED CUT ⟨C⟩</span><b id="qaExp">—</b></div><div class="tile"><span>BEST POSSIBLE</span><b id="qaMax">—</b></div>
+          <div class="tile"><span>APPROX. RATIO</span><b id="qaRatio">—</b></div><div class="tile"><span>P(BEST CUT)</span><b id="qaPopt">—</b></div>
+          <div class="tile wide"><span>ANGLES</span><b id="qaAngles" style="font-size:.9rem">—</b></div>
+        </div>
+        <p class="small muted" id="qaSaved"></p>
+        <details class="drawer"><summary>How QAOA works</summary><ul>
+          <li>Start in |+⟩ on every qubit: all 2ⁿ cuts equally likely.</li>
+          <li>Cost layer e^(−iγC): each cut gets a phase proportional to how many edges it cuts.</li>
+          <li>Mixer layer e^(−iβΣX): lets amplitude flow between cuts, so phases turn into probabilities.</li>
+          <li>A classical optimiser tunes γ and β to maximise the expected cut; deeper p approaches the optimum.</li></ul></details>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ===================== EXPERIMENTS ===================== -->
+  <section class="page wide" id="page-experiments" hidden>
+    <div class="eval-wrap">
+      <div class="duo">
+        <div class="card"><div class="card-title">LEADERBOARD (NEO4J) <span class="right"><button class="link" id="exRefresh">refresh</button> · <button class="link" id="exClear">delete runs</button></span></div>
+          <div id="exBoard" class="table-wrap"></div>
+          <div class="card-title" style="margin-top:.9rem">QUANTUM KERNEL vs CLASSICAL RBF (SAME SPLIT)</div><div id="exVs"></div></div>
+        <div class="card"><div class="card-title">KNOWLEDGE GRAPH <span class="right muted small">click a concept</span></div>
+          <div id="exGraph" class="graph2d" style="height:430px"></div><div id="exConcept" class="small" style="margin-top:.6rem"></div></div>
+      </div>
+      <div class="card" style="margin-top:.8rem"><div class="card-title">RECENT RUNS</div><div id="exRecent" class="table-wrap"></div></div>
+      <div class="console" style="padding:0;margin-top:.8rem">
+        <div class="card lib"><div class="card-title">CYPHER LIBRARY</div><div id="conLib"></div></div>
+        <div class="con-main">
+          <div class="card"><div class="card-title">CYPHER <span class="right"><label class="check inline"><input type="checkbox" id="conProfile"> PROFILE</label></span></div>
+            <textarea id="conText" rows="7" spellcheck="false"></textarea>
+            <div class="btns"><button class="btn primary" id="conRun">▶ Run (Ctrl+Enter)</button><span class="muted small" id="conMeta"></span></div></div>
+          <div class="con-out"><div class="card"><div id="conTable" class="table-wrap"></div></div><div class="card"><div id="conGraph" class="graph2d"></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SETUP ===================== -->
+  <section class="page wide" id="page-setup" hidden>
+    <div class="eval-wrap">
+      <div class="duo">
+        <div class="card">
+          <div class="card-title">NEO4J DATABASE</div>
+          <p class="small">Neo4j stores the knowledge graph of concepts and every experiment you run. The simulators work without it.</p>
+          <div class="btns"><button class="btn primary" id="suAll">▶ Build knowledge graph</button><button class="btn" id="suCheck">🩺 Pre-demo check</button><button class="btn ghost" id="suReset">🗑 Delete all</button></div>
+          <div id="suSteps"></div>
+        </div>
+        <div><div class="card"><div class="card-title">DATABASE CONTENTS</div><div id="suCounts" class="small muted">—</div></div><div id="suCheckOut" style="margin-top:.8rem"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <div id="tooltip" class="tooltip" hidden></div>
+  <div id="toast" class="toast"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

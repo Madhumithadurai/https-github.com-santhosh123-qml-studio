@@ -1,0 +1,6 @@
+# Tested with Python 3.10-3.12
+flask>=3.0,<4
+neo4j>=5.20,<7
+python-dotenv>=1.0
+numpy>=1.26
+scikit-learn>=1.4
